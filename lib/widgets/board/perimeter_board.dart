@@ -17,6 +17,7 @@ class PerimeterBoard extends StatelessWidget {
 
   final double tileRatio;
   final double vTileWidth;
+  final bool isLandscape;
 
   const PerimeterBoard({
     super.key,
@@ -31,6 +32,7 @@ class PerimeterBoard extends StatelessWidget {
     required this.onTileTap,
     this.tileRatio = 1.8,
     this.vTileWidth = 86,
+    this.isLandscape = false,
   });
 
   static const double _gap = 3.0;
@@ -66,39 +68,76 @@ class PerimeterBoard extends StatelessWidget {
         .toList();
   }
 
+  Widget _buildBoardBody({
+    required double maxW,
+    required double maxH,
+  }) {
+    final isCompactVertical = maxH < 340;
+    final sideScale = isLandscape ? 1.2 : 1.0;
+
+    final maxSideFromWidth = (maxW * 0.24).clamp(38.0, 200.0);
+    final maxSideFromHeight = (maxH * 0.28).clamp(34.0, 180.0);
+    final sideCap =
+        maxSideFromWidth < maxSideFromHeight ? maxSideFromWidth : maxSideFromHeight;
+    final effectiveSideW = (vTileWidth * sideScale).clamp(34.0, sideCap);
+
+    final slotW = ((maxW - _gap * 6) / 7).clamp(4.0, 160.0);
+    final baseH = (slotW / tileRatio).clamp(24.0, 68.0);
+    final rowHeightFactor = isLandscape ? 0.8 : 1.2;
+    final hTileHeight = (baseH * 1.18 * rowHeightFactor).clamp(
+      22.0,
+      (maxH * 0.24).clamp(22.0, 110.0),
+    );
+
+    return Column(
+      children: [
+        _buildHorizontalRow(
+          height: hTileHeight,
+          sideWidth: effectiveSideW,
+          startCorner: 0,
+          middleIndices: _topMiddleIndices,
+          endCorner: 6,
+        ),
+        const SizedBox(height: _gap),
+        Expanded(
+          child: _buildMiddleSection(
+            sideWidth: effectiveSideW,
+            compactCenter: isCompactVertical || maxW < 360,
+          ),
+        ),
+        const SizedBox(height: _gap),
+        _buildHorizontalRow(
+          height: hTileHeight,
+          sideWidth: effectiveSideW,
+          startCorner: 18,
+          middleIndices: _bottomMiddleIndices,
+          endCorner: 12,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final effectiveSideW = vTileWidth.clamp(
-          36.0,
-          (constraints.maxWidth * 0.18).clamp(44.0, 110.0),
-        );
-        final slotW = ((constraints.maxWidth - _gap * 6) / 7).clamp(4.0, 160.0);
-        final baseH = (slotW / tileRatio).clamp(28.0, 68.0);
-        final hTileHeight = baseH * 1.2;
+        final maxW = constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
+        final maxH =
+            constraints.maxHeight.isFinite ? constraints.maxHeight : 360.0;
+        final isPortraitOrSquare = !isLandscape && maxW <= maxH * 1.05;
 
-        return Column(
-          children: [
-            _buildHorizontalRow(
-              height: hTileHeight,
-              sideWidth: effectiveSideW,
-              startCorner: 0,
-              middleIndices: _topMiddleIndices,
-              endCorner: 6,
+        if (isPortraitOrSquare) {
+          final squareSide = (maxW < maxH ? maxW : maxH).clamp(160.0, 600.0);
+          return Center(
+            child: SizedBox(
+              width: squareSide,
+              height: squareSide,
+              child: _buildBoardBody(maxW: squareSide, maxH: squareSide),
             ),
-            const SizedBox(height: _gap),
-            Expanded(child: _buildMiddleSection(sideWidth: effectiveSideW)),
-            const SizedBox(height: _gap),
-            _buildHorizontalRow(
-              height: hTileHeight,
-              sideWidth: effectiveSideW,
-              startCorner: 18,
-              middleIndices: _bottomMiddleIndices,
-              endCorner: 12,
-            ),
-          ],
-        );
+          );
+        }
+
+        return _buildBoardBody(maxW: maxW, maxH: maxH);
       },
     );
   }
@@ -128,7 +167,10 @@ class PerimeterBoard extends StatelessWidget {
     );
   }
 
-  Widget _buildMiddleSection({required double sideWidth}) {
+  Widget _buildMiddleSection({
+    required double sideWidth,
+    required bool compactCenter,
+  }) {
     return Row(
       children: [
         SizedBox(
@@ -149,6 +191,7 @@ class PerimeterBoard extends StatelessWidget {
             lastMessage: lastMessage,
             eventTitle: eventTitle,
             eventDescription: eventDescription,
+            compact: compactCenter,
           ),
         ),
         const SizedBox(width: _gap),
@@ -177,6 +220,7 @@ class PerimeterBoard extends StatelessWidget {
       playersHere: _playersAt(tile.index),
       activePlayerId: currentPlayer.id,
       isCurrentTile: currentTile.index == tile.index,
+      isLandscape: isLandscape,
       onTap: () => onTileTap(tile, owner),
     );
   }
@@ -234,6 +278,7 @@ class _BoardTileCell extends StatelessWidget {
   final List<Player> playersHere;
   final String activePlayerId;
   final bool isCurrentTile;
+  final bool isLandscape;
   final VoidCallback onTap;
 
   const _BoardTileCell({
@@ -243,6 +288,7 @@ class _BoardTileCell extends StatelessWidget {
     required this.playersHere,
     required this.activePlayerId,
     required this.isCurrentTile,
+    required this.isLandscape,
     required this.onTap,
   });
 
@@ -315,8 +361,8 @@ class _BoardTileCell extends StatelessWidget {
             Expanded(
               child: _buildTileContent(
                 isEvent: isEvent,
-                maxLines: 1,
-                fontSize: 8.5,
+                maxLines: isLandscape ? 1 : 2,
+                fontSize: isLandscape ? 8.5 : 8.0,
                 horizontalPad: 2,
                 verticalPad: 2,
               ),
@@ -390,6 +436,9 @@ class _BoardTileCell extends StatelessWidget {
     required double horizontalPad,
     required double verticalPad,
   }) {
+    final showLevelDots =
+        owner != null && tile.isOwnable && tile.level > 0;
+
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: horizontalPad,
@@ -416,6 +465,24 @@ class _BoardTileCell extends StatelessWidget {
               ),
             ),
           ),
+          if (showLevelDots) ...[
+            const SizedBox(height: 1.5),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(
+                tile.level.clamp(1, 3),
+                (_) => Container(
+                  width: 3.5,
+                  height: 3.5,
+                  margin: const EdgeInsets.symmetric(horizontal: 0.8),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFBBF24),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          ],
           if (playersHere.isNotEmpty) ...[
             const SizedBox(height: 2),
             _buildPlayerTokens(),
@@ -456,6 +523,7 @@ class _CenterBoardPanel extends StatelessWidget {
   final String lastMessage;
   final String eventTitle;
   final String eventDescription;
+  final bool compact;
 
   const _CenterBoardPanel({
     required this.currentPlayer,
@@ -464,6 +532,7 @@ class _CenterBoardPanel extends StatelessWidget {
     required this.lastMessage,
     required this.eventTitle,
     required this.eventDescription,
+    this.compact = false,
   });
 
   @override
@@ -471,7 +540,7 @@ class _CenterBoardPanel extends StatelessWidget {
     final pColor = Color(currentPlayer.colorValue);
 
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: EdgeInsets.all(compact ? 6 : 8),
       decoration: BoxDecoration(
         color: const Color(0xFF162032),
         borderRadius: BorderRadius.circular(12),
@@ -485,8 +554,10 @@ class _CenterBoardPanel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 8 : 10,
+                    vertical: compact ? 2 : 3,
+                  ),
                   decoration: BoxDecoration(
                     color: pColor.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(16),
@@ -494,19 +565,19 @@ class _CenterBoardPanel extends StatelessWidget {
                   ),
                   child: Text(
                     'အလှည့်: ${currentPlayer.name}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontSize: compact ? 11.5 : 13,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: compact ? 4 : 6),
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: compact ? 32 : 38,
+                  height: compact ? 32 : 38,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: const Color(0xFF0F172A),
@@ -515,23 +586,23 @@ class _CenterBoardPanel extends StatelessWidget {
                   ),
                   child: Text(
                     '$lastDiceValue',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: compact ? 14 : 16,
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: compact ? 4 : 6),
                 Text(
                   eventTitle,
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
-                    fontSize: 12,
+                    fontSize: compact ? 11 : 12,
                   ),
                 ),
                 if (lastMessage.isNotEmpty) ...[
@@ -539,11 +610,11 @@ class _CenterBoardPanel extends StatelessWidget {
                   Text(
                     lastMessage,
                     textAlign: TextAlign.center,
-                    maxLines: 2,
+                    maxLines: compact ? 1 : 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 11,
+                    style: TextStyle(
+                      color: const Color(0xFF94A3B8),
+                      fontSize: compact ? 10 : 11,
                     ),
                   ),
                 ],

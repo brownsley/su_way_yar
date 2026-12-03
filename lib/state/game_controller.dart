@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import '../models/board_tile.dart';
 import '../models/player.dart';
 import '../widgets/board/perimeter_board.dart';
@@ -18,6 +18,11 @@ class GameController extends ChangeNotifier {
   bool isMovingToken = false;
   bool _isDisposed = false;
 
+  String? pendingRentDebtorId;
+  String? pendingRentRecipientId;
+  int pendingRentAmount = 0;
+  String? pendingRentTileTitle;
+
   int lastDiceValue = 1;
   String lastMessage = 'အန်စာတုံး ပစ်ရန် အဆင်သင့်ဖြစ်ပါပြီ။';
   String lastEventTitle = 'ပွဲစတင်ခြင်း';
@@ -30,6 +35,20 @@ class GameController extends ChangeNotifier {
 
   Player get currentPlayer => players[currentPlayerIndex];
   BoardTile get currentTile => tiles[currentPlayer.position];
+
+  bool get hasPendingRent =>
+      pendingRentDebtorId != null &&
+      pendingRentRecipientId != null &&
+      pendingRentAmount > 0;
+
+  Player? get pendingRentDebtor {
+    final id = pendingRentDebtorId;
+    if (id == null) return null;
+    for (final p in players) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
 
   bool get isBusy => isRollingDice || isMovingToken;
 
@@ -60,6 +79,78 @@ class GameController extends ChangeNotifier {
     _normalizeBankruptcy(player);
   }
 
+  void _clearPendingRent() {
+    pendingRentDebtorId = null;
+    pendingRentRecipientId = null;
+    pendingRentAmount = 0;
+    pendingRentTileTitle = null;
+  }
+
+  bool _settlePendingRentIfPossible({bool notify = true}) {
+    if (!hasPendingRent) return false;
+    final debtor = pendingRentDebtor;
+    final recipientId = pendingRentRecipientId;
+    if (debtor == null || recipientId == null) {
+      _clearPendingRent();
+      return false;
+    }
+
+    if (debtor.money < pendingRentAmount) {
+      return false;
+    }
+
+    final amount = pendingRentAmount;
+    final tileTitle = pendingRentTileTitle ?? currentTile.titleMy;
+    final recipient = players.firstWhere(
+      (p) => p.id == recipientId,
+      orElse: () => debtor,
+    );
+
+    _deductMoney(debtor, amount);
+    if (recipient.id != debtor.id) {
+      recipient.money += amount;
+    }
+
+    _clearPendingRent();
+    lastEventTitle = 'Rent ပေးချေမှု ပြီးစီး';
+    lastEventDescription =
+        '${debtor.name} သည် ${recipient.name} ၏ $tileTitle အတွက် Rent $amount Ks ပေးချေပြီးပါပြီ။';
+    lastMessage = '${debtor.name} က Rent $amount Ks ပေးချေပြီးပါပြီ။';
+
+    if (notify) {
+      _safeNotify();
+    }
+    return true;
+  }
+
+  void surrenderPendingRent() {
+    if (!hasPendingRent) return;
+    final debtor = pendingRentDebtor;
+    final recipientId = pendingRentRecipientId;
+    final tileTitle = pendingRentTileTitle ?? currentTile.titleMy;
+
+    if (debtor != null && recipientId != null) {
+      final recipient = players.firstWhere(
+        (p) => p.id == recipientId,
+        orElse: () => debtor,
+      );
+      final leftover = max(0, debtor.money);
+      debtor.money = 0;
+      debtor.isBankrupt = true;
+      if (recipient.id != debtor.id && leftover > 0) {
+        recipient.money += leftover;
+      }
+
+      lastEventTitle = 'ငွေမလုံလောက်သဖြင့် ထွက်ရခြင်း';
+      lastEventDescription =
+          '${debtor.name} သည် $tileTitle အတွက် Rent $pendingRentAmount Ks မပေးချေနိုင်တော့သဖြင့် လက်ကျန် $leftover Ks ကို ${recipient.name} ထံ လွှဲပြီး ထွက်ရပါပြီ။';
+      lastMessage = '${debtor.name} Rent မပေးနိုင်သဖြင့် ထွက်ရပါပြီ။';
+    }
+
+    _clearPendingRent();
+    _safeNotify();
+  }
+
   void applyLuckOutcome({
     required String title,
     required String description,
@@ -75,7 +166,13 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> rollDice() async {
-    if (hasRolledThisTurn || isBusy || winner != null || tiles.isEmpty) return;
+    if (hasRolledThisTurn ||
+        hasPendingRent ||
+        isBusy ||
+        winner != null ||
+        tiles.isEmpty) {
+      return;
+    }
 
     isRollingDice = true;
     _safeNotify();
@@ -121,8 +218,10 @@ class GameController extends ChangeNotifier {
       final totalBonus = passedStartCount * startPassBonus;
       lastEventDescription =
           '$lastEventDescription\nစတင်မှတ် ဖြတ်သန်းမှုအတွက် +$totalBonus Ks ရရှိသည်။';
-      lastMessage =
-          '${player.name} စတင်မှတ်ဖြတ်၍ +$totalBonus Ks ရရှိသည်။';
+      if (!hasPendingRent) {
+        lastMessage =
+            '${player.name} စတင်မှတ်ဖြတ်၍ +$totalBonus Ks ရရှိသည်။';
+      }
     }
 
     _safeNotify();
@@ -158,15 +257,30 @@ class GameController extends ChangeNotifier {
           );
           if (owner.id != player.id) {
             final rent = tile.effectiveRent;
-            final actualPaid = min(player.money, rent);
-            _deductMoney(player, rent);
-            owner.money += actualPaid;
-
             final updateNote =
                 hadPendingUpdate ? ' (Rent အသစ် update ဖြစ်ပြီး)' : '';
+
+            if (player.money < rent) {
+              pendingRentDebtorId = player.id;
+              pendingRentRecipientId = owner.id;
+              pendingRentAmount = rent;
+              pendingRentTileTitle = tile.titleMy;
+
+              final shortfall = rent - player.money;
+              lastEventTitle = 'ငွေမလုံလောက်ပါ';
+              lastEventDescription =
+                  '${owner.name} ၏ ${tile.titleMy} အတွက် Rent $rent Ks ပေးရန် လက်ကျန်ငွေ မလုံလောက်ပါ ($shortfall Ks လိုနေသည်)။$updateNote\nပိုင်ဆိုင်မှုထဲမှ နေရာတစ်ခုကို ပြန်ရောင်း၍ ပေးချေပါ။';
+              lastMessage =
+                  '${player.name} Rent ပေးရန် ငွေမလုံလောက်ပါ (ပိုင်ဆိုင်မှုမှ ရောင်းပါ)။';
+              return;
+            }
+
+            _deductMoney(player, rent);
+            owner.money += rent;
+
             lastEventDescription =
-                '${owner.name} ၏ ${tile.titleMy} အတွက် Rent $actualPaid Ks ပေးချေရသည်။$updateNote';
-            lastMessage = '${player.name} က Rent $actualPaid Ks ပေးလိုက်သည်။';
+                '${owner.name} ၏ ${tile.titleMy} အတွက် Rent $rent Ks ပေးချေရသည်။$updateNote';
+            lastMessage = '${player.name} က Rent $rent Ks ပေးလိုက်သည်။';
           }
         } else {
           final updateNote =
@@ -189,7 +303,7 @@ class GameController extends ChangeNotifier {
   bool buyCurrentTile() {
     final player = currentPlayer;
     final tile = currentTile;
-    if (!hasRolledThisTurn || isBusy) return false;
+    if (!hasRolledThisTurn || hasPendingRent || isBusy) return false;
     if (!tile.isOwnable || tile.ownerId != null) return false;
     if (player.money < tile.basePrice) return false;
 
@@ -209,7 +323,7 @@ class GameController extends ChangeNotifier {
   bool upgradeCurrentTile() {
     final player = currentPlayer;
     final tile = currentTile;
-    if (!hasRolledThisTurn || isBusy) return false;
+    if (!hasRolledThisTurn || hasPendingRent || isBusy) return false;
     if (!tile.isOwnable ||
         tile.ownerId != player.id ||
         !tile.canUpdateOnNextLanding ||
@@ -237,23 +351,35 @@ class GameController extends ChangeNotifier {
   }
 
   bool sellTile(BoardTile tile) {
-    final player = currentPlayer;
-    if (tile.ownerId != player.id) return false;
+    final ownerId = tile.ownerId;
+    if (ownerId == null) return false;
+
+    final owner = players.firstWhere(
+      (p) => p.id == ownerId,
+      orElse: () => currentPlayer,
+    );
+    if (owner.id != ownerId) return false;
 
     final refund = sellValueForTile(tile);
-    player.money += refund;
+    owner.money += refund;
     tile.resetOwnership();
 
-    lastEventTitle = 'ပြန်လည် ရောင်းချခြင်း';
-    lastEventDescription =
-        '${player.name} သည် ${tile.titleMy} ကို $refund Ks ဖြင့် ပြန်ရောင်းလိုက်သည်။';
-    lastMessage = '${tile.titleMy} ပြန်ရောင်းပြီး +$refund Ks ရရှိသည်။';
+    final settled = _settlePendingRentIfPossible(notify: false);
+    if (!settled) {
+      lastEventTitle = 'ပြန်လည် ရောင်းချခြင်း';
+      lastEventDescription =
+          '${owner.name} သည် ${tile.titleMy} ကို $refund Ks ဖြင့် ပြန်ရောင်းလိုက်သည်။';
+      lastMessage = '${tile.titleMy} ပြန်ရောင်းပြီး +$refund Ks ရရှိသည်။';
+    }
+
     _safeNotify();
     return true;
   }
 
   void endTurn() {
-    if (!hasRolledThisTurn || isBusy || winner != null) return;
+    if (!hasRolledThisTurn || hasPendingRent || isBusy || winner != null) {
+      return;
+    }
     hasRolledThisTurn = false;
 
     final total = players.length;

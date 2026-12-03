@@ -8,6 +8,7 @@ class BoardActionControls extends StatelessWidget {
   final BoardTile currentTile;
   final bool hasRolledThisTurn;
   final bool hasDrawnLuckThisTurn;
+  final bool hasPendingRent;
   final bool isBusy;
   final VoidCallback onRollDice;
   final VoidCallback onEndTurn;
@@ -23,6 +24,7 @@ class BoardActionControls extends StatelessWidget {
     required this.currentTile,
     required this.hasRolledThisTurn,
     this.hasDrawnLuckThisTurn = false,
+    required this.hasPendingRent,
     required this.isBusy,
     required this.onRollDice,
     required this.onEndTurn,
@@ -45,18 +47,75 @@ class BoardActionControls extends StatelessWidget {
     return '${buffer.toString()} Ks';
   }
 
-  ButtonStyle _secondaryButtonStyle() {
+  ButtonStyle _secondaryButtonStyle({required bool compact}) {
     return OutlinedButton.styleFrom(
       backgroundColor: const Color(0xFF1E293B),
       foregroundColor: const Color(0xFFE2E8F0),
       disabledBackgroundColor: const Color(0xFF0F172A),
       disabledForegroundColor: const Color(0xFF64748B),
       side: const BorderSide(color: Color(0xFF334155)),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 11,
+        vertical: compact ? 9 : 11,
+      ),
       minimumSize: Size.zero,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-      textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+      textStyle: TextStyle(
+        fontSize: compact ? 11.5 : 12.5,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+
+  ButtonStyle _primaryButtonStyle({
+    required Color bgColor,
+    required bool compact,
+  }) {
+    return FilledButton.styleFrom(
+      backgroundColor: bgColor,
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: const Color(0xFF1E293B),
+      disabledForegroundColor: const Color(0xFF64748B),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 9 : 12,
+        vertical: compact ? 10 : 12,
+      ),
+      minimumSize: Size.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      textStyle: TextStyle(
+        fontSize: compact ? 12 : 13,
+        fontWeight: FontWeight.bold,
+      ),
+    );
+  }
+
+  ButtonStyle _actionChipButtonStyle({
+    required Color bgColor,
+    required Color fgColor,
+    required Color borderColor,
+    required bool compact,
+  }) {
+    return FilledButton.styleFrom(
+      backgroundColor: bgColor,
+      foregroundColor: fgColor,
+      disabledBackgroundColor: const Color(0xFF1E293B),
+      disabledForegroundColor: const Color(0xFF64748B),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 9 : 12,
+        vertical: compact ? 10 : 12,
+      ),
+      minimumSize: Size.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(9),
+        side: BorderSide(color: borderColor),
+      ),
+      textStyle: TextStyle(
+        fontSize: compact ? 12 : 12.5,
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 
@@ -64,12 +123,14 @@ class BoardActionControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOnLuckTile = PerimeterBoard.isEventTile(currentTile);
     final canDrawLuck = !isBusy &&
+        !hasPendingRent &&
         hasRolledThisTurn &&
         !hasDrawnLuckThisTurn &&
         !currentPlayer.isBankrupt &&
         isOnLuckTile;
 
     final canBuy = !isBusy &&
+        !hasPendingRent &&
         hasRolledThisTurn &&
         !currentPlayer.isBankrupt &&
         currentTile.isOwnable &&
@@ -77,6 +138,7 @@ class BoardActionControls extends StatelessWidget {
         currentPlayer.money >= currentTile.basePrice;
 
     final canUpgrade = !isBusy &&
+        !hasPendingRent &&
         hasRolledThisTurn &&
         !currentPlayer.isBankrupt &&
         currentTile.isOwnable &&
@@ -85,226 +147,220 @@ class BoardActionControls extends StatelessWidget {
         currentTile.level < 3 &&
         currentPlayer.money >= currentTile.upgradeCost;
 
-    final isRollEnabled = !isBusy && !currentPlayer.isBankrupt;
-    final isEndEnabled = !isBusy && (!isOnLuckTile || hasDrawnLuckThisTurn);
+    final isRollEnabled = !isBusy && !hasPendingRent && !currentPlayer.isBankrupt;
+    final isEndEnabled =
+        !isBusy && !hasPendingRent && (!isOnLuckTile || hasDrawnLuckThisTurn);
+
     final playerColor = Color(currentPlayer.colorValue);
 
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F172A),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF334155)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            margin: const EdgeInsets.only(bottom: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF334155)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: playerColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    currentPlayer.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final isCompact = availableWidth < 260;
+        final gap = isCompact ? 6.0 : 8.0;
+
+        final ownedBtn = OutlinedButton.icon(
+          onPressed: onShowOwned,
+          style: _secondaryButtonStyle(compact: isCompact),
+          icon: Icon(Icons.storefront_outlined, size: isCompact ? 15 : 16),
+          label: const Text(
+            'ပိုင်ဆိုင်မှု',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onShowOwned,
-                  style: _secondaryButtonStyle(),
-                  icon: const Icon(Icons.storefront_outlined, size: 14),
-                  label: const Text(
-                    'ပိုင်ဆိုင်မှု',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onShowWhatLanded,
-                  style: _secondaryButtonStyle(),
-                  icon: const Icon(Icons.info_outline, size: 14),
-                  label: const Text(
-                    'ဘာကျလဲ',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            ],
+        );
+
+        final landedBtn = OutlinedButton.icon(
+          onPressed: onShowWhatLanded,
+          style: _secondaryButtonStyle(compact: isCompact),
+          icon: Icon(Icons.info_outline, size: isCompact ? 15 : 16),
+          label: const Text(
+            'ဘာကျလဲ',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 6),
-          if (!hasRolledThisTurn)
-            FilledButton.icon(
-              onPressed: isRollEnabled ? onRollDice : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: const Color(0xFF1E293B),
-                disabledForegroundColor: const Color(0xFF64748B),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
+        );
+
+        final turnBtn = !hasRolledThisTurn
+            ? FilledButton.icon(
+                onPressed: isRollEnabled ? onRollDice : null,
+                style: _primaryButtonStyle(
+                  bgColor: const Color(0xFF0284C7),
+                  compact: isCompact,
                 ),
-                textStyle: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
+                icon: Icon(Icons.casino, size: isCompact ? 16 : 17),
+                label: Text(
+                  isBusy ? 'ပစ်နေသည်...' : 'ပစ်မည်',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              icon: const Icon(Icons.casino, size: 15),
-              label: Text(
-                isBusy ? 'ပစ်နေသည်...' : 'ပစ်မည်',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            )
-          else
-            FilledButton.icon(
-              onPressed: isEndEnabled ? onEndTurn : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF334155),
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: const Color(0xFF1E293B),
-                disabledForegroundColor: const Color(0xFF64748B),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
+              )
+            : FilledButton.icon(
+                onPressed: isEndEnabled ? onEndTurn : null,
+                style: _primaryButtonStyle(
+                  bgColor: const Color(0xFF334155),
+                  compact: isCompact,
                 ),
-                textStyle: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
+                icon: Icon(Icons.skip_next, size: isCompact ? 16 : 17),
+                label: const Text(
+                  'ပြီးပြီ',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              icon: const Icon(Icons.skip_next, size: 16),
-              label: const Text(
-                'ပြီးပြီ',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          if (isOnLuckTile && hasRolledThisTurn && !hasDrawnLuckThisTurn) ...[
-            const SizedBox(height: 6),
+              );
+
+        final extraActions = <Widget>[
+          if (isOnLuckTile && hasRolledThisTurn && !hasDrawnLuckThisTurn)
             FilledButton.icon(
               onPressed: canDrawLuck ? onDrawLuck : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFD97706).withValues(alpha: 0.24),
-                foregroundColor: const Color(0xFFFDE68A),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
-                  side: BorderSide(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.55),
-                  ),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+              style: _actionChipButtonStyle(
+                bgColor: const Color(0xFFD97706).withValues(alpha: 0.24),
+                fgColor: const Color(0xFFFDE68A),
+                borderColor: const Color(0xFFF59E0B).withValues(alpha: 0.55),
+                compact: isCompact,
               ),
-              icon: const Icon(Icons.style, size: 15),
+              icon: Icon(Icons.style, size: isCompact ? 15 : 16),
               label: const Text(
                 'ကံဆွဲမည်',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          ],
-          if (canBuy) ...[
-            const SizedBox(height: 6),
+          if (canBuy)
             FilledButton.icon(
               onPressed: onBuyTile,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF059669).withValues(alpha: 0.22),
-                foregroundColor: const Color(0xFF6EE7B7),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
-                  side: BorderSide(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.5),
-                  ),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                ),
+              style: _actionChipButtonStyle(
+                bgColor: const Color(0xFF059669).withValues(alpha: 0.22),
+                fgColor: const Color(0xFF6EE7B7),
+                borderColor: const Color(0xFF10B981).withValues(alpha: 0.5),
+                compact: isCompact,
               ),
-              icon: const Icon(Icons.add_shopping_cart, size: 14),
-              label: Text(
-                'ဝယ်မည် (${_formatKs(currentTile.basePrice)})',
+              icon: Icon(Icons.add_shopping_cart, size: isCompact ? 15 : 16),
+              label: const Text(
+                'ဝယ်မည်',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          ],
-          if (canUpgrade) ...[
-            const SizedBox(height: 5),
+          if (canUpgrade)
             FilledButton.icon(
               onPressed: onUpgradeTile,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFD97706).withValues(alpha: 0.22),
-                foregroundColor: const Color(0xFFFDE68A),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
-                  side: BorderSide(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
-                  ),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                ),
+              style: _actionChipButtonStyle(
+                bgColor: const Color(0xFFD97706).withValues(alpha: 0.22),
+                fgColor: const Color(0xFFFDE68A),
+                borderColor: const Color(0xFFF59E0B).withValues(alpha: 0.5),
+                compact: isCompact,
               ),
-              icon: const Icon(Icons.upgrade, size: 15),
+              icon: Icon(Icons.upgrade, size: isCompact ? 15 : 16),
               label: Text(
                 'အဆင့်မြှင့် (${_formatKs(currentTile.upgradeCost)})',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          ],
-        ],
-      ),
+        ];
+
+        final splitRows = <Widget>[];
+        if (extraActions.isEmpty) {
+          splitRows.add(
+            SizedBox(
+              height: isCompact ? 40 : 44,
+              child: turnBtn,
+            ),
+          );
+        } else {
+          for (final action in extraActions) {
+            if (splitRows.isNotEmpty) {
+              splitRows.add(SizedBox(height: gap));
+            }
+            splitRows.add(
+              SizedBox(
+                height: isCompact ? 40 : 44,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(flex: 1, child: turnBtn),
+                    SizedBox(width: gap),
+                    Expanded(flex: 1, child: action),
+                  ],
+                ),
+              ),
+            );
+          }
+        }
+
+        return Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F172A),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: const Color(0xFF334155)),
+          ),
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.all(isCompact ? 7 : 9),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCompact ? 8 : 10,
+                    vertical: isCompact ? 5 : 6,
+                  ),
+                  margin: EdgeInsets.only(bottom: gap),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: playerColor.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: playerColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          currentPlayer.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: isCompact ? 12 : 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: isCompact ? 38 : 42,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: ownedBtn),
+                      SizedBox(width: gap),
+                      Expanded(child: landedBtn),
+                    ],
+                  ),
+                ),
+                SizedBox(height: gap),
+                ...splitRows,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

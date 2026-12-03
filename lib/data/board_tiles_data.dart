@@ -1,6 +1,40 @@
+import 'package:su_way_yar/state/game_economy.dart';
+
 import '../models/board_tile.dart';
 
-List<BoardTile> createSuWayYarTiles() {
+List<BoardTile> createSuWayYarTiles({
+  int startingMoney = GameEconomy.baselineStartingMoney,
+  GamePace pace = GamePace.medium,
+}) {
+  BoardTile ownableTile({
+    required int index,
+    required String titleMy,
+    required String titleEn,
+    required TileType type,
+    required int groupColor,
+    required int rawBasePrice,
+  }) {
+    final price = GameEconomy.calculateTilePrice(
+      rawBasePrice: rawBasePrice,
+      startingMoney: startingMoney,
+      pace: pace,
+    );
+    final rent = GameEconomy.calculateRent(
+      tilePrice: price,
+      pace: pace,
+      level: 0,
+    );
+    return BoardTile(
+      index: index,
+      titleMy: titleMy,
+      titleEn: titleEn,
+      type: type,
+      groupColor: groupColor,
+      basePrice: price,
+      baseRent: rent,
+    );
+  }
+
   return [
     BoardTile(
       index: 0,
@@ -8,104 +42,93 @@ List<BoardTile> createSuWayYarTiles() {
       titleEn: 'START',
       type: TileType.start,
     ),
-    BoardTile(
+    ownableTile(
       index: 1,
       titleMy: 'တီးဆိုင်',
       titleEn: 'Tea Shop',
       type: TileType.foodSpot,
       groupColor: 0xFFE57373,
-      basePrice: 2000,
-      baseRent: 500,
+      rawBasePrice: 2000,
     ),
-    BoardTile(
+    ownableTile(
       index: 2,
-      titleMy: 'မုန့်လက်ဆောင်းဆိုင်',
+      titleMy: 'မုန့်လက်ဆောင်း',
       titleEn: 'Dessert Shop',
       type: TileType.foodSpot,
       groupColor: 0xFFF06292,
-      basePrice: 2500,
-      baseRent: 650,
+      rawBasePrice: 2500,
     ),
-    BoardTile(
+    ownableTile(
       index: 3,
       titleMy: 'မုန့်ဟင်းခါးဆိုင်',
       titleEn: 'Mohinga Shop',
       type: TileType.foodSpot,
       groupColor: 0xFFFF8A65,
-      basePrice: 3000,
-      baseRent: 800,
+      rawBasePrice: 3000,
     ),
-    BoardTile(
+    ownableTile(
       index: 4,
-      titleMy: 'ရှမ်းခေါက်ဆွဲဆိုင်',
+      titleMy: 'ရှမ်းခေါက်ဆွဲ',
       titleEn: 'Shan Noodle Shop',
       type: TileType.foodSpot,
       groupColor: 0xFFFFCA28,
-      basePrice: 3200,
-      baseRent: 850,
+      rawBasePrice: 3200,
     ),
-    BoardTile(
+    ownableTile(
       index: 5,
-      titleMy: 'လက်ဖက်သုပ်ဆိုင်',
+      titleMy: 'လက်ဖက်သုပ်',
       titleEn: 'Tea Leaf Salad Shop',
       type: TileType.foodSpot,
       groupColor: 0xFFEC407A,
-      basePrice: 3500,
-      baseRent: 950,
+      rawBasePrice: 3500,
     ),
-    BoardTile(
+    ownableTile(
       index: 6,
       titleMy: 'အကြော်ဆိုင်',
       titleEn: 'Mandalay Fritter Shop',
       type: TileType.foodSpot,
       groupColor: 0xFFFF7043,
-      basePrice: 3800,
-      baseRent: 1050,
+      rawBasePrice: 3800,
     ),
-    BoardTile(
+    ownableTile(
       index: 7,
       titleMy: 'မြီးရှည်ဆိုင်',
       titleEn: 'Mee Shay Shop',
       type: TileType.foodSpot,
       groupColor: 0xFFEF5350,
-      basePrice: 4000,
-      baseRent: 1100,
+      rawBasePrice: 4000,
     ),
-    BoardTile(
+    ownableTile(
       index: 8,
       titleMy: 'ညဈေးတန်း',
       titleEn: 'Night Bazaar Stall',
       type: TileType.festival,
       groupColor: 0xFFFFB74D,
-      basePrice: 4200,
-      baseRent: 1150,
+      rawBasePrice: 4200,
     ),
-    BoardTile(
+    ownableTile(
       index: 9,
-      titleMy: 'PC & Console ဇုန်',
+      titleMy: 'Esports ဇုန်',
       titleEn: 'Esports Hub',
       type: TileType.gamingSpot,
       groupColor: 0xFF42A5F5,
-      basePrice: 4500,
-      baseRent: 1250,
+      rawBasePrice: 4500,
     ),
-    BoardTile(
+    ownableTile(
       index: 10,
       titleMy: 'ဂိမ်းဆိုင်',
       titleEn: 'LAN Cafe',
       type: TileType.gamingSpot,
       groupColor: 0xFF7E57C2,
-      basePrice: 4500,
-      baseRent: 1250,
+      rawBasePrice: 4500,
     ),
-    BoardTile(
+    ownableTile(
       index: 11,
       titleMy: 'ရုပ်ရှင်ရုံ',
       titleEn: 'Classic Cinema Hall',
       type: TileType.festival,
       groupColor: 0xFFFFA726,
-      basePrice: 5000,
-      baseRent: 1400,
+      rawBasePrice: 5000,
     ),
     BoardTile(
       index: 12,
@@ -113,104 +136,93 @@ List<BoardTile> createSuWayYarTiles() {
       titleEn: 'Luck',
       type: TileType.event,
     ),
-    BoardTile(
+    ownableTile(
       index: 13,
       titleMy: 'ကစားကွင်း',
       titleEn: 'Sports Stadium',
       type: TileType.festival,
       groupColor: 0xFFFDD835,
-      basePrice: 5500,
-      baseRent: 1600,
+      rawBasePrice: 5500,
     ),
-    BoardTile(
+    ownableTile(
       index: 14,
       titleMy: 'နံပြားဆိုင်',
       titleEn: 'Palatha & Nan Pyar Shop',
       type: TileType.foodSpot,
       groupColor: 0xFFFF8A65,
-      basePrice: 5800,
-      baseRent: 1700,
+      rawBasePrice: 5800,
     ),
-    BoardTile(
+    ownableTile(
       index: 15,
       titleMy: 'ထိုးမုန့်ဆိုင်',
       titleEn: 'Htoe Mont Shop',
       type: TileType.foodSpot,
       groupColor: 0xFFF06292,
-      basePrice: 6000,
-      baseRent: 1800,
+      rawBasePrice: 6000,
     ),
-    BoardTile(
+    ownableTile(
       index: 16,
       titleMy: 'ရွှေကျောင်း',
       titleEn: 'Shwenandaw Monastery',
       type: TileType.landmark,
       groupColor: 0xFF66BB6A,
-      basePrice: 6500,
-      baseRent: 2000,
+      rawBasePrice: 6500,
     ),
-    BoardTile(
+    ownableTile(
       index: 17,
       titleMy: 'ကုသိုလ်တော်',
       titleEn: 'Kuthodaw Pagoda',
       type: TileType.landmark,
       groupColor: 0xFF26A69A,
-      basePrice: 6500,
-      baseRent: 2000,
+      rawBasePrice: 6500,
     ),
-    BoardTile(
+    ownableTile(
       index: 18,
       titleMy: 'စွယ်တော်မြတ်ဘုရား',
       titleEn: 'Lawka Chantha Pagoda',
       type: TileType.landmark,
       groupColor: 0xFF9CCC65,
-      basePrice: 6800,
-      baseRent: 2100,
+      rawBasePrice: 6800,
     ),
-    BoardTile(
+    ownableTile(
       index: 19,
-      titleMy: 'Pro Gaming Arena',
+      titleMy: 'Gaming Arena',
       titleEn: 'Pro Arena',
       type: TileType.gamingSpot,
       groupColor: 0xFF26C6DA,
-      basePrice: 7000,
-      baseRent: 2200,
+      rawBasePrice: 7000,
     ),
-    BoardTile(
+    ownableTile(
       index: 20,
       titleMy: 'ဦးပိန်တံတား',
       titleEn: 'U Bein Bridge & Taungthaman',
       type: TileType.landmark,
       groupColor: 0xFF00ACC1,
-      basePrice: 7500,
-      baseRent: 2400,
+      rawBasePrice: 7500,
     ),
-    BoardTile(
+    ownableTile(
       index: 21,
-      titleMy: 'မဟာမြတ်မုနိဘုရား',
+      titleMy: 'မဟာမြတ်မုနိ',
       titleEn: 'Mahamuni Pagoda',
       type: TileType.landmark,
       groupColor: 0xFF4CAF50,
-      basePrice: 8000,
-      baseRent: 2600,
+      rawBasePrice: 8000,
     ),
-    BoardTile(
+    ownableTile(
       index: 22,
-      titleMy: 'မန္တလေးနန်းတော်',
+      titleMy: 'နန်းတော်',
       titleEn: 'Mandalay Palace',
       type: TileType.landmark,
       groupColor: 0xFFAB47BC,
-      basePrice: 8500,
-      baseRent: 2900,
+      rawBasePrice: 8500,
     ),
-    BoardTile(
+    ownableTile(
       index: 23,
       titleMy: 'မန္တလေးတောင်',
       titleEn: 'Mandalay Hill',
       type: TileType.landmark,
       groupColor: 0xFF29B6F6,
-      basePrice: 9000,
-      baseRent: 3200,
+      rawBasePrice: 10500,
     ),
   ];
 }

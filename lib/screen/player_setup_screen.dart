@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:su_way_yar/data/board_tiles_data.dart';
+import 'package:su_way_yar/state/game_economy.dart';
 import '../models/player.dart';
 import '../state/game_controller.dart';
 import '../widgets/add_player_bar.dart';
@@ -22,7 +23,7 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
     40000,
     60000,
     80000,
-    1000000,
+    100000,
   ];
 
   final TextEditingController _nameController = TextEditingController();
@@ -33,9 +34,16 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
     0xFFFB8C00, // Orange
     0xFF8E24AA, // Purple
     0xFF00ACC1, // Cyan
+    0xFFEC407A, // Pink
+    0xFF9CCC65, // Lime
+    0xFFFFB300, // Amber
+    0xFF5C6BC0, // Indigo
+    0xFF26A69A, // Teal
+    0xFFFF7043, // Deep Orange
   ];
 
   int _startingMoney = 20000;
+  GamePace _selectedPace = GamePace.medium;
   final List<DraftPlayerItem> _draftPlayers = [
     const DraftPlayerItem(id: 'p1', name: 'ကစားသူ ၁', colorValue: 0xFFE53935),
     const DraftPlayerItem(id: 'p2', name: 'ကစားသူ ၂', colorValue: 0xFF1E88E5),
@@ -98,80 +106,87 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
   }
 
   void _startGame() {
-  final players = _draftPlayers
-      .map(
-        (d) => Player(
-          id: d.id,
-          name: d.name,
-          colorValue: d.colorValue,
-          money: _startingMoney,
-        ),
-      )
-      .toList();
+    final players = _draftPlayers
+        .map(
+          (d) => Player(
+            id: d.id,
+            name: d.name,
+            colorValue: d.colorValue,
+            money: _startingMoney,
+          ),
+        )
+        .toList();
 
-  final controller = GameController(
-    players: players,
-    tiles: createSuWayYarTiles(),
-  );
-
-  Navigator.of(context).pushReplacement(
-    MaterialPageRoute(
-      builder: (_) => Localizations(
-        locale: const Locale('en', 'US'),
-        delegates: const <LocalizationsDelegate<dynamic>>[
-          DefaultMaterialLocalizations.delegate,
-          DefaultWidgetsLocalizations.delegate,
-        ],
-        child: GameBoardScreen(controller: controller),
+    final controller = GameController(
+      players: players,
+      tiles: createSuWayYarTiles(
+        startingMoney: _startingMoney,
+        pace: _selectedPace,
       ),
-    ),
-  );
-}
+    );
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => Localizations(
+          locale: const Locale('en', 'US'),
+          delegates: const <LocalizationsDelegate<dynamic>>[
+            DefaultMaterialLocalizations.delegate,
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          child: GameBoardScreen(controller: controller),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('စုဝေးရာ — ကစားသူ စီစဉ်ရန်')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AddPlayerBar(
-              controller: _nameController,
-              canAdd: _draftPlayers.length < _maxPlayers,
-              maxPlayers: _maxPlayers,
-              onAdd: _addPlayer,
-            ),
-            const SizedBox(height: 12),
-            StartingMoneySelector(
-              selectedMoney: _startingMoney,
-              options: _moneyOptions,
-              onChanged: (money) => setState(() => _startingMoney = money),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'အလှည့်အစီအစဉ် (ဆွဲပြီး ပြောင်းလဲနိုင်သည် — အရောင်ပြောင်းရန် စက်ဝိုင်းကို နှိပ်ပါ):',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: PlayerOrderList(
-                players: _draftPlayers,
-                onReorder: _reorderPlayers,
-                onCycleColor: _cyclePlayerColor,
-                onRemove: _removePlayer,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AddPlayerBar(
+                controller: _nameController,
+                canAdd: _draftPlayers.length < _maxPlayers,
+                maxPlayers: _maxPlayers,
+                onAdd: _addPlayer,
               ),
-            ),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _draftPlayers.length >= _minPlayers ? _startGame : null,
-                child: const Text('ပွဲစတင်မည်'),
+              const SizedBox(height: 12),
+              StartingMoneySelector(
+                selectedMoney: _startingMoney,
+                selectedPace: _selectedPace,
+                options: _moneyOptions,
+                onMoneyChanged: (money) => setState(() => _startingMoney = money),
+                onPaceChanged: (pace) => setState(() => _selectedPace = pace),
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              const Text(
+                'အလှည့်အစီအစဉ်',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: PlayerOrderList(
+                  players: _draftPlayers,
+                  onReorder: _reorderPlayers,
+                  onCycleColor: _cyclePlayerColor,
+                  onRemove: _removePlayer,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: _draftPlayers.length >= _minPlayers ? _startGame : null,
+                  child: const Text('ပွဲစတင်မည်'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

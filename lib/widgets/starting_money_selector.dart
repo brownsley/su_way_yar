@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:su_way_yar/state/game_economy.dart';
 
 class StartingMoneySelector extends StatelessWidget {
   final int selectedMoney;
-  final ValueChanged<int> onChanged;
+  final GamePace selectedPace;
   final List<int> options;
+  final ValueChanged<int> onMoneyChanged;
+  final ValueChanged<GamePace> onPaceChanged;
 
   const StartingMoneySelector({
     super.key,
     required this.selectedMoney,
-    required this.onChanged,
-    required  this.options,
+    required this.selectedPace,
+    required this.options,
+    required this.onMoneyChanged,
+    required this.onPaceChanged,
   });
 
   String _formatKs(int amount) {
@@ -26,21 +31,49 @@ class StartingMoneySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.all(4),
-      child: Row(
-        children: [
-          for (int i = 0; i < options.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text(_formatKs(options[i])),
-              selected: selectedMoney == options[i],
-              onSelected: (_) => onChanged(options[i]),
-            ),
+    final previewMaxPrice = GameEconomy.scaledAnchorPrice(
+      startingMoney: selectedMoney,
+      pace: selectedPace,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            children: [
+              for (int i = 0; i < options.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text(_formatKs(options[i])),
+                  selected: selectedMoney == options[i],
+                  onSelected: (_) => onMoneyChanged(options[i]),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final pace in GamePace.values)
+              ChoiceChip(
+                label: Text(pace.labelMy),
+                selected: selectedPace == pace,
+                onSelected: (_) => onPaceChanged(pace),
+              ),
           ],
-        ],
-      ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Reference 10,500 Ks → ${_formatKs(previewMaxPrice)} (Rent ~${(selectedPace.rentRatio * 100).round()}%)',
+          style: const TextStyle(fontSize: 12),
+        ),
+      ],
     );
   }
 }
