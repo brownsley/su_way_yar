@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:su_way_yar/models/board_modals.dart';
-import 'package:su_way_yar/widgets/board/board_canvas.dart';
-import 'package:su_way_yar/widgets/board/luck_card_dialog.dart';
-import 'package:su_way_yar/widgets/board/winner_banner.dart';
+import 'package:su_way_yar/game/monopoly/models/board_modals.dart';
+import 'package:su_way_yar/game/monopoly/widgets/board/board_canvas.dart';
+import 'package:su_way_yar/game/monopoly/widgets/board/luck_card_dialog.dart';
+import 'package:su_way_yar/game/monopoly/widgets/board/winner_banner.dart';
 import '../models/board_tile.dart';
 import '../models/player.dart';
 import '../state/game_controller.dart';

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:su_way_yar/data/board_tiles_data.dart';
-import 'package:su_way_yar/state/game_economy.dart';
+import 'package:su_way_yar/game/monopoly/data/board_tiles_data.dart';
+import 'package:su_way_yar/game/monopoly/state/game_economy.dart';
 import '../models/player.dart';
 import '../state/game_controller.dart';
 import '../widgets/add_player_bar.dart';

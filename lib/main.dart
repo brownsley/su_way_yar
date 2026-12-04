@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:su_way_yar/screen/onboarding_screen.dart';
+import 'package:su_way_yar/game/word_imposter/screens/onboarding_screen.dart';
+import 'package:su_way_yar/screen/home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +38,8 @@ class SuWayYarApp extends StatelessWidget {
           ),
         );
       },
-      home: const OnboardingScreen(),
+      home: const HomeScreen(),
+      // home: const ImpOnboardingScreen(),
     );
   }
 }

@@ -1,6 +1,6 @@
 
 import 'package:material_ui/material_ui.dart';
-import 'package:su_way_yar/models/player.dart';
+import 'package:su_way_yar/game/monopoly/models/player.dart';
 
 class WinnerBanner extends StatelessWidget {
   final Player winner;

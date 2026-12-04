@@ -1,8 +1,8 @@
 // lib/widgets/board/board_modals.dart
 import 'package:flutter/material.dart';
-import '../../models/board_tile.dart';
-import '../../models/player.dart';
-import '../../state/game_controller.dart';
+import 'package:su_way_yar/game/monopoly/models/board_tile.dart';
+import 'package:su_way_yar/game/monopoly/models/player.dart';
+import 'package:su_way_yar/game/monopoly/state/game_controller.dart';
 
 String formatBoardKs(int amount) {
   final str = amount.toString();

@@ -1,6 +1,7 @@
-import 'package:su_way_yar/state/game_economy.dart';
 
-import '../models/board_tile.dart';
+
+import 'package:su_way_yar/game/monopoly/models/board_tile.dart';
+import 'package:su_way_yar/game/monopoly/state/game_economy.dart';
 
 List<BoardTile> createSuWayYarTiles({
   int startingMoney = GameEconomy.baselineStartingMoney,

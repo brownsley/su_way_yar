@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:su_way_yar/state/game_economy.dart';
+import 'package:su_way_yar/game/monopoly/state/game_economy.dart';
 
 class StartingMoneySelector extends StatelessWidget {
   final int selectedMoney;
