@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:su_way_yar/game/chess/screens/onboarding_screen.dart';
-import 'package:su_way_yar/game/monopoly/screen/onboarding_screen.dart';
+import 'package:su_way_yar/game/monopoly_1/screens/match_setup_page.dart';
 import 'package:su_way_yar/game/word_imposter/screens/onboarding_screen.dart';
 import 'package:su_way_yar/widgets/game_card.dart';
 
@@ -29,7 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
       meta: 'BOARD • 2–4P',
       isComingSoon: false,
       icon: Icons.grid_4x4_rounded,
-      onOpen: (_) => const MonoOnboardingScreen(),
+      onOpen: (_) => const MatchSetupPage(),
     ),
     GameItem(
       id: 'world_imposter',
@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
       meta: 'QUICK • 2P',
       icon: Icons.close_rounded,
       isComingSoon: true,
-      onOpen: (_) => const MonoOnboardingScreen(),
+      onOpen: (_) => const ImpOnboardingScreen(),
     ),
   ];
 

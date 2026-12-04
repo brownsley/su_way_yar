@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:su_way_yar/game/word_imposter/screens/onboarding_screen.dart';
 import 'package:su_way_yar/screen/home_screen.dart';
 
 void main() {
@@ -15,6 +14,10 @@ class SuWayYarApp extends StatelessWidget {
     return MaterialApp(
       title: 'စုဝေးရာ (Su Way Yar)',
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [
+        DefaultMaterialLocalizations.delegate,
+        DefaultWidgetsLocalizations.delegate,
+      ],
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
@@ -39,7 +42,6 @@ class SuWayYarApp extends StatelessWidget {
         );
       },
       home: const HomeScreen(),
-      // home: const ImpOnboardingScreen(),
     );
   }
 }
